@@ -17,7 +17,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#14120a;color:#f6efcf;
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #touch{position:fixed;inset:0;z-index:2}
 .fx{position:fixed;inset:0;z-index:3;pointer-events:none}
-#vig{background:radial-gradient(ellipse at center,transparent 45%,#000a 100%)}
+#vig{background:radial-gradient(ellipse at center,transparent 40%,#000c 100%)}
 #dl,#dr,#db{opacity:0}
 #dl{background:linear-gradient(90deg,#8e0f08d0,transparent 26%)}
 #dr{background:linear-gradient(270deg,#8e0f08d0,transparent 26%)}
@@ -145,13 +145,13 @@ const wrap=a=>atan2(sin(a),cos(a));
 const SPEED={sneak:1.25,walk:2.7,run:4.8}, NOISE={sneak:1.4,walk:5,run:12}, DARK=1.7, WATER=1.5, CAN=15, PULL=7;
 const STAM=5, STAM_BACK=8, C=3.4, H=2.8, T=.24, PR=.32;
 const LEVELS=[
- {name:'0층 노란 방',n:13,fuses:3,open:.40,rooms:6,cans:3,lit:.56,flick:.09,fog:.020,fogc:[.13,.115,.03],col:[1.0,.96,.56],
+ {name:'0층 노란 방',n:13,fuses:3,open:.40,rooms:6,cans:3,lit:.06,rows:.5,flick:.07,fog:.026,fogc:[.36,.29,.035],col:[1.0,.86,.27],wet:1,
   lis:[{wander:1.25,hunt:2.5,chase:4.1}],man:0,on:[34,50],off:[8,11],
   notes:['뛰지 마','불이 꺼지면\n멈춰','웅웅거릴 때만\n움직여','여기 아까\n왔었나?','그건 앞을\n못 봐']},
- {name:'1층 창고',n:15,fuses:4,open:.55,rooms:8,cans:4,lit:.42,flick:.16,fog:.045,fogc:[.045,.055,.06],col:[.80,.93,1.0],
+ {name:'1층 창고',n:15,fuses:4,open:.55,rooms:8,cans:4,lit:.42,flick:.16,fog:.045,fogc:[.045,.055,.06],wet:.45,col:[.80,.93,1.0],
   lis:[{wander:1.35,hunt:2.65,chase:4.25}],man:1.75,on:[30,44],off:[9,12],
   notes:['마네킹에서\n눈 떼지 마','보고 있으면\n안 움직여','캔을 던져','벽에 붙어\n숨 참아']},
- {name:'2층 수영장',n:15,fuses:5,open:.48,rooms:8,cans:4,lit:.52,flick:.08,fog:.030,fogc:[.09,.20,.20],col:[.86,1.05,1.0],pool:1,
+ {name:'2층 수영장',n:15,fuses:5,open:.48,rooms:8,cans:4,lit:.52,flick:.08,fog:.030,fogc:[.09,.20,.20],wet:.6,col:[.86,1.05,1.0],pool:1,
   lis:[{wander:1.4,hunt:2.75,chase:4.35},{wander:1.2,hunt:2.6,chase:4.1}],man:1.9,on:[28,40],off:[9,13],
   notes:['물은\n시끄럽다','거의 다 왔어','둘이야','돌아가지 마']}
 ];
@@ -215,7 +215,7 @@ function collide(o,r){
 
 /* ───────── 조명 굽기: 면광원의 부드러운 그림자 + 바닥에서 한 번 튄 빛 + 구석 음영 ───────── */
 let lgrid,cand,bnc;
-const LK=5.9,OFF=[[-.2,-.42],[.2,.42],[.2,-.42],[-.2,.42]];
+let BNC=.23;const LK=5.9,OFF=[[-.2,-.42],[.2,.42],[.2,-.42],[-.2,.42]];
 function prepLight(){ // 칸마다 닿을 수 있는 전등과 반사광 칸을 미리 추려 둔다
   cand=[];bnc=new Float32Array(N*N*2);const pr=[[0,0],[-.45,-.45],[.45,.45],[.45,-.45],[-.45,.45]];
   for(let x=0;x<N;x++)for(let z=0;z<N;z++){const l=[],b=[];
@@ -235,7 +235,7 @@ function direct(x,y,z,nx,ny,nz,out){let a=0,b=0;const any=nx||ny||nz;
 function light(x,y,z,nx,ny,nz,out){
   direct(x,y,z,nx,ny,nz,out);let a=0,b=0,w=0;const e=ny<0?1.35:ny>0?.45:1;
   for(const [bx,bz,i] of cand[cell(x)*N+cell(z)].b){const d2=(bx-x)**2+(bz-z)**2;let k=1/(1+d2*.22);if(!los(x,z,bx,bz))k*=.12;w+=k;a+=bnc[i*2]*k;b+=bnc[i*2+1]*k}
-  if(w){out[0]+=a/w*.23*e;out[1]+=b/w*.23*e}out[0]+=.025;return out}
+  if(w){out[0]+=a/w*BNC*e;out[1]+=b/w*BNC*e}out[0]+=BNC*.1;return out}
 function shade(x,y,z,nx,ny,nz){ // 구석과 모서리의 접촉 음영
   let k=1;const X=cell(x),Z=cell(z);
   if(ny){for(const b of bins[X*N+Z]){const d=hypot(x-clamp(x,b[0],b[2]),z-clamp(z,b[1],b[3]));k=min(k,1-(ny>0?.50:.38)*Math.exp(-d/.24))}return k}
@@ -265,16 +265,31 @@ function paper(g,w,h){g.fillStyle='#b9b276';g.fillRect(0,0,w,h);
       g.fillStyle='rgba(126,121,70,.5)';g.beginPath();g.moveTo(m,y-v*.045);g.lineTo(m+a*.36,y+v*.03);g.lineTo(m-a*.36,y+v*.03);g.fill()}}
   fiber(g,w,h)}
 function dots(g,w,h){g.fillStyle='#bcb57a';g.fillRect(0,0,w,h);const n=16;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i+(j%2)*.5+.25)*w/n,y=(j+.5)*h/n;g.fillStyle='rgba(128,120,74,.72)';g.beginPath();g.ellipse(x,y,w*.0062,h*.0085,.5,0,7);g.fill();g.fillStyle='rgba(215,208,160,.45)';g.fillRect(x+w*.006,y+h*.006,w*.004,h*.006)}fiber(g,w,h)}
+const line=(g,pts,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+function lattice(g,w,h){g.fillStyle='#b3aa6c';g.fillRect(0,0,w,h);const n=4,c=w/n; // 마름모 격자와 꽃
+  for(let i=-1;i<=n;i++)for(let j=-1;j<=n;j++){const x=i*c,y=j*c;for(const [k,t] of[['rgba(112,104,58,.62)',7],['rgba(214,206,150,.5)',2.5]])line(g,[[x,y+c/2],[x+c/2,y],[x+c,y+c/2],[x+c/2,y+c],[x,y+c/2]],t,k);
+    for(const [a,b] of[[x+c/2,y+c/2],[x,y]]){g.fillStyle='rgba(118,108,58,.66)';for(let k=0;k<4;k++){g.beginPath();g.ellipse(a+cos(k*PI/2)*c*.1,b+sin(k*PI/2)*c*.1,c*.095,c*.045,k*PI/2,0,7);g.fill()}g.fillStyle='rgba(214,206,150,.6)';g.beginPath();g.arc(a,b,c*.035,0,7);g.fill()}}fiber(g,w,h)}
+function damask(g,w,h){g.fillStyle='#aea566';g.fillRect(0,0,w,h);const c=w/4,v=h/3; // 엇갈린 물방울 문장
+  const mot=(x,y)=>{g.fillStyle='rgba(112,102,52,.60)';for(const m of[-1,1]){g.beginPath();g.moveTo(x,y-v*.40);g.bezierCurveTo(x+m*c*.10,y-v*.24,x+m*c*.42,y-v*.10,x+m*c*.22,y+v*.12);g.bezierCurveTo(x+m*c*.16,y+v*.2,x+m*c*.04,y+v*.2,x,y+v*.36);g.fill();
+      g.beginPath();g.ellipse(x+m*c*.36,y+v*.2,c*.13,v*.035,m*-.7,0,7);g.fill()}
+    g.fillStyle='rgba(196,187,124,.55)';for(const o of[-.12,0,.12]){g.beginPath();g.ellipse(x,y+o*v,c*.028,v*.035,0,0,7);g.fill()}};
+  for(let i=-1;i<=3;i++)for(let j=-1;j<=2;j++){mot((i+.5)*c,(j+.25)*v);mot(i*c,(j+.75)*v)}fiber(g,w,h)}
+function stripe(g,w,h){g.fillStyle='#b5ac70';g.fillRect(0,0,w,h);const c=w/4;for(let i=0;i<4;i++){const x=i*c;g.fillStyle='rgba(122,113,62,.52)';g.fillRect(x+c*.1,0,c*.34,h);g.fillStyle='rgba(212,204,148,.5)';g.fillRect(x+c*.15,0,c*.02,h);g.fillRect(x+c*.37,0,c*.02,h);g.fillStyle='rgba(98,90,46,.55)';g.fillRect(x+c*.7,0,c*.02,h);g.fillRect(x+c*.8,0,c*.02,h);
+    for(let k=0;k<6;k++){g.beginPath();g.ellipse(x+c*.27,(k+.5)*h/6,c*.045,h*.022,0,0,7);g.fill()}}fiber(g,w,h)}
+function arch(g,w,h){g.fillStyle='#b0a769';g.fillRect(0,0,w,h);const c=w/4,v=h/8; // 겹친 부채꼴
+  for(let j=-2;j<=8;j++)for(let i=-1;i<=4;i++){const x=(i+(j&1?.5:0)+.5)*c,y=j*v;fan(g,x,y+v,c,w)}fiber(g,w,h)}
+function fan(g,x,y,c,w){g.fillStyle='#b0a769';g.beginPath();g.arc(x,y,c*.5,PI,0);g.fill();for(const [r,a] of[[.49,.46],[.38,.3],[.27,.4],[.14,.3]]){g.strokeStyle=`rgba(110,101,52,${a})`;g.lineWidth=w*.007;g.beginPath();g.arc(x,y,c*r,PI,0);g.stroke()}}
+const PAPERS=[[paper,1024],[dots,512],[damask,1024],[lattice,512],[stripe,512],[arch,512]];
 function fiber(g,w,h){for(let i=0;i<5200;i++){g.fillStyle=random()<.5?'rgba(255,248,205,.055)':'rgba(70,62,24,.06)';const x=random()*w,y=random()*h;random()<.6?g.fillRect(x,y,rr(4,22),1.4):g.fillRect(x,y,1.4,rr(4,26))}
   g.fillStyle='rgba(70,62,24,.30)';g.fillRect(0,0,1.6,h);g.fillStyle='rgba(255,250,215,.20)';g.fillRect(2,0,1.6,h);speck(g,w,h,13)}
-function carpet(g,w,h){g.fillStyle='#8f7b50';g.fillRect(0,0,w,h);
+function carpet(g,w,h){g.fillStyle='#746a45';g.fillRect(0,0,w,h);
   for(let i=0;i<26000;i++){const l=random();g.fillStyle=l<.42?'rgba(66,50,20,.20)':l<.84?'rgba(222,200,146,.17)':'rgba(120,84,40,.24)';const x=random()*w,y=random()*h,a=rr(1.5,4.5);random()<.5?g.fillRect(x,y,a,1.6):g.fillRect(x,y,1.6,a)}speck(g,w,h,30)}
 function ctile(g,w,h){g.fillStyle='#aca273';g.fillRect(0,0,w,h);speck(g,w,h,20);
   for(let i=0;i<2600;i++){g.fillStyle=random()<.6?'rgba(66,58,26,.28)':'rgba(232,224,176,.24)';const r=rr(.6,2.1);g.beginPath();g.ellipse(random()*w,random()*h,r*rr(1,2.2),r,random()*3,0,7);g.fill()}
   // 60×120 텍스 두 장. 눈에 띄지 않게 얇은 T바
   for(const [x,y,a,b] of[[0,0,w,5],[0,0,5,h],[w/2-2,0,5,h]]){g.fillStyle='#a79d6c';g.fillRect(x,y,a,b);g.fillStyle='rgba(50,42,14,.42)';a>b?g.fillRect(x,y+b,a,2):g.fillRect(x+a,y,2,b)}}
 const TEX={
- 0:{wall:paper,wall2:dots,floor:carpet,ceil:ctile,box:'#a07c4e'},
+ 0:{floor:carpet,ceil:ctile,box:'#a07c4e'},
  1:{wall(g,w,h){g.fillStyle='#8b908d';g.fillRect(0,0,w,h);
       for(let r=0;r<10;r++)for(let i=-1;i<3;i++){const s=rr(-10,10);g.fillStyle=`rgb(${140+s},${146+s},${143+s})`;g.fillRect(i*w/2+(r%2)*w/4+2,r*h/10+2,w/2-4,h/10-4)}
       stain(g,w,h,6,'rgba(30,34,30,.14)');speck(g,w,h,30);g.fillStyle='rgba(198,150,30,.75)';g.fillRect(0,h*.62,w,16)},
@@ -287,12 +302,13 @@ const TEX={
 };
 function tiles(g,w,h,s,cols,gr){g.fillStyle=gr;g.fillRect(0,0,w,h);for(let x=0;x<w;x+=s)for(let y=0;y<h;y+=s){g.fillStyle=pick(cols);g.fillRect(x+1.5,y+1.5,s-3,s-3);g.fillStyle='#ffffff30';g.fillRect(x+3,y+3,s-6,3)}speck(g,w,h,10)}
 function levelTex(i){return texs[i]||(texs[i]={
-  wall:i?canvasTex(256,512,TEX[i].wall):canvasTex(1024,1024,paper),wall2:i?null:canvasTex(512,512,dots),floor:i?canvasTex(256,256,TEX[i].floor):canvasTex(512,512,carpet),ceil:i?canvasTex(256,256,TEX[i].ceil):canvasTex(512,512,ctile),
+  walls:i?[canvasTex(256,512,TEX[i].wall)]:PAPERS.map(([f,n])=>canvasTex(n,n,f)),floor:i?canvasTex(256,256,TEX[i].floor):canvasTex(512,512,carpet),ceil:i?canvasTex(256,256,TEX[i].ceil):canvasTex(512,512,ctile),
   box:canvasTex(128,128,(g,w,h)=>{g.fillStyle=TEX[i].box;g.fillRect(0,0,w,h);speck(g,w,h,24);g.strokeStyle='#0005';g.lineWidth=6;g.strokeRect(0,0,w,h);g.fillStyle='#e8d9b055';g.fillRect(0,h*.44,w,14)})})}
 // 넓은 얼룩과 색 편차용 노이즈 (반복 무늬가 티 나지 않게)
 const nzTex=(()=>{const n=128,d=new Uint8Array(n*n*4);for(let ch=0;ch<2;ch++){const f=new Float32Array(n*n);let amp=1;for(let o=4;o<=64;o*=2){const r=Array.from({length:o*o},random);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n*o,v=y/n*o,a=floor(u),b=floor(v),p=smooth(0,1,u-a),q=smooth(0,1,v-b),R=(i,j)=>r[(j%o)*o+i%o];f[y*n+x]+=amp*lerp(lerp(R(a,b),R(a+1,b),p),lerp(R(a,b+1),R(a+1,b+1),p),q)}amp*=.55}
   let lo=1e9,hi=-1e9;for(const v of f){lo=min(lo,v);hi=max(hi,v)}for(let i=0;i<n*n;i++)d[i*4+ch]=(f[i]-lo)/(hi-lo)*255}
   const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
+const winTex=canvasTex(128,192,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.filter='blur(3px)';g.fillStyle='#fff';g.save();g.transform(1,.16,0,1,0,-8);for(const x of[16,70])for(const [y,a] of[[22,62],[94,70]])g.fillRect(x,y,42,a);g.restore()},false);
 const outTex=canvasTex(64,96,(g,w,h)=>{g.fillStyle='#d8d0a0';g.fillRect(0,0,w,h);g.strokeStyle='#8f8759';g.lineWidth=3;g.strokeRect(1,1,w-2,h-2);for(const y of[16,54]){g.fillStyle='#c4bb88';g.fillRect(14,y,36,26);g.fillStyle='#4b4426';g.fillRect(23,y+6,4,11);g.fillRect(37,y+6,4,11);g.fillRect(30,y+18,5,5)}g.fillRect(30,46,4,4)},false);
 const doorTex=canvasTex(256,512,(g,w,h)=>{g.fillStyle='#5d6266';g.fillRect(0,0,w,h);speck(g,w,h,16);g.fillStyle='#3d4144';g.fillRect(0,0,w,14);g.fillRect(0,0,14,h);g.fillRect(w-14,0,14,h);
   g.fillStyle='#2c2f31';g.fillRect(w/2-3,14,6,h);g.fillStyle='#d8b32c';for(let i=-2;i<14;i++){g.beginPath();g.moveTo(i*40,h);g.lineTo(i*40+20,h);g.lineTo(i*40+50,h-34);g.lineTo(i*40+30,h-34);g.fill()}},false);
@@ -304,7 +320,7 @@ const noteTex=s=>canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='r
 
 /* ───────── 셰이더: 구운 빛 + 정전 + 손전등 + 안개 + 필름 노이즈를 한 번에 ───────── */
 const U={uPow:{value:1},uFl:{value:1},uTime:{value:0},uTorch:{value:0},uFwd:{value:new THREE.Vector3()},uFog:{value:.05},uFogC:{value:new THREE.Color()},uCol:{value:new THREE.Color()},
-  uNz:{value:nzTex},uLM:{value:null},uFLM:{value:null},uGr:{value:1},
+  uNz:{value:nzTex},uRT:{value:null},uRM:{value:new THREE.Matrix4()},uWet:{value:0},uTR:{value:new THREE.Color()},uLamp:{value:new THREE.Color()},uLM:{value:null},uFLM:{value:null},uGr:{value:1},
   uZ:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,1,0))}};
 const VS=`
 attribute vec2 aL;uniform float uPow,uFl;uniform vec4 uZ[5];varying vec3 vW,vN;varying vec2 vU,vM;varying float vL;
@@ -325,7 +341,7 @@ vL=(aL.x+aL.y*uFl)*k;
 #endif
 gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`
-precision highp float;uniform sampler2D map,uNz,uLM;uniform float uFl,uGr;uniform highp float uPow;uniform highp float uTime;uniform float uTorch,uFog;uniform vec3 uFwd,uFogC,uCol,uTint,uGlow;
+precision highp float;uniform sampler2D map,uNz,uLM,uRT;uniform highp mat4 uRM;uniform float uWet;uniform vec3 uTR,uLamp;uniform float uFl,uGr;uniform highp float uPow;uniform highp float uTime;uniform float uTorch,uFog;uniform vec3 uFwd,uFogC,uCol,uTint,uGlow;
 varying highp vec3 vW;varying vec3 vN;varying highp vec2 vU,vM;varying float vL;
 float hash(highp vec2 p){highp vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){vec3 d=vW-cameraPosition;float D=length(d);d/=D;vec3 n=normalize(vN);float A=1.;
@@ -353,6 +369,12 @@ t*=mix(vec3(1.),vec3(.80,.73,.60),w*uGr*.8);
 t*=mix(vec3(1.),vec3(.86,.79,.62),smoothstep(.66,.84,a.y*.6+b.y*.4)*uGr);
 #endif
 #endif
+#ifdef BASE
+if(vW.y<.13){t=vec3(.36,.33,.17)*(vW.y>.118?1.5:vW.y<.012?.5:1.);}else if(vW.y<.15)t*=.62;
+#endif
+#ifdef WET
+float wt=(.30+.70*smoothstep(.30,.62,a.x*.55+b.y*.45))*uWet;t*=1.-.5*wt;
+#endif
 vec3 L=uCol*l+vec3(.010,.011,.014);
 #ifdef WATER
 float r=sin(vW.x*5.+uTime*1.3)+sin(vW.z*6.3-uTime*1.1)+sin((vW.x+vW.z)*3.7+uTime*.8);
@@ -368,19 +390,36 @@ t*=.04+vU.y*vU.y*vU.y;
 s*=.55+.45*max(dot(-d,n),0.);float gl=pow(max(dot(-d,n),0.),14.)*(k2.x*.9);
 #endif
 vec3 o=t*(L+s*vec3(1.,.95,.82));
+#ifdef WET
+if(uWet>0.){highp vec4 rc=uRM*vec4(vW,1.);vec2 ru=rc.xy/rc.w*.5+.5;
+highp vec2 g1=mat2(.80,.60,-.60,.80)*g,g2=mat2(.29,-.957,.957,.29)*g;vec2 n1=(texture2D(uNz,g1*1.37).rg+texture2D(uNz,g2*2.23).gr-1.)*.85,n2=texture2D(uNz,g2*.41).rg-.5;float rk=.22+1./(1.+D*.4);
+ru+=vec2(n1.x*.016+n2.x*.009,n1.y*.11+n2.y*.035)*rk;vec3 rf=vec3(0.);
+for(int i=-2;i<3;i++){vec3 y=texture2D(uRT,ru+vec2(0.,float(i)*.030*rk)).rgb;y*=y;rf+=y*(1.+2.6*y.g*y.g);}
+float fr=.07+.80*pow(1.-max(-d.y,0.),2.6);o+=rf*uTR*.2*fr*wt*max(.85+n1.x*1.1+n2.x*.5,.15);}
+#endif
+#ifdef GLOW
+o=vec3(1.25,.98,.22)*m.r*vL*.9;A=1.;
+#endif
 #ifdef SKIN
 o+=gl*(s*.10+vL*.012);
 #endif
 #ifdef EMI
 float ed=smoothstep(0.,.05,vU.x)*smoothstep(1.,.95,vU.x)*smoothstep(0.,.025,vU.y)*smoothstep(1.,.975,vU.y);
-o=mix(vec3(.10,.09,.06)*(vL+.1),vec3(1.,.985,.90)*vL*(2.3+.9*cos((vU.x-.5)*25.))+vec3(.17,.16,.085)*uPow+vec3(.02),ed);
+o=mix(vec3(.10,.09,.06)*(vL+.1),uLamp*vL*(2.0+.6*cos((vU.x-.5)*25.))+vec3(.075,.066,.02)*uPow+vec3(.02),ed);
 #endif
 #ifdef HALO
-float hr=length(max(abs(vU-.5)-vec2(.13,.24),0.)*vec2(1.,1.45));A=exp(-hr*9.)*(1.-smoothstep(.22,.36,hr))*min(vL,1.)*.30;o=vec3(1.4,1.3,.85);
+float hr=length(max(abs(vU-.5)-vec2(.13,.24),0.)*vec2(1.,1.45));A=exp(-hr*9.)*(1.-smoothstep(.22,.36,hr))*min(vL,1.)*.30;o=uLamp*1.35;
 #endif
 o+=uGlow;
-float f=1.-exp(-D*uFog);o=mix(o,uFogC,f*f*.25+f*.75);
-o*=1.85;o=1.-exp(-o*(1.+o*.35));o=sqrt(o);
+float f=1.-exp(-D*uFog);
+#ifdef GLOW
+o*=1.-f;
+#elif defined(LM)
+o=mix(o,uFogC*(.22+.9*min(l,1.2)),f);
+#else
+o=mix(o,uFogC*.6,f*.8);
+#endif
+o*=1.4;o=1.-exp(-o*(1.+o*.35));o=sqrt(o);
 o+=(hash(gl_FragCoord.xy+fract(uTime)*311.)-.5)*(.030+.035*(1.-o.g));
 gl_FragColor=vec4(o,A);}`;
 function mat(def,{map=null,tint=[1,1,1],glow=[0,0,0],trans=false,side}={}){
@@ -395,6 +434,14 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(72,1,.06,70);cam.r
 let q=min(devicePixelRatio||1,1.5);
 function size(){if(!ren)return;const w=innerWidth,h=innerHeight;ren.setPixelRatio(q);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?84:70;cam.updateProjectionMatrix()}
 if(ren){ren.outputColorSpace=THREE.LinearSRGBColorSpace;addEventListener('resize',size);size()}
+
+// 젖은 바닥: 거울상 카메라로 장면을 작게 한 번 더 그려 바닥에 비춘다
+let noRef=[],wetLv=0,rt=null;const rcam=new THREE.PerspectiveCamera();rcam.rotation.order='YXZ';
+function reflect(){const on=wetLv>0&&q>.55*min(devicePixelRatio||1,1.5);U.uWet.value=on?wetLv:0;if(!on)return;
+  const w=max(2,floor(cv.width*.4)),h=max(2,floor(cv.height*.4));if(!rt)rt=new THREE.WebGLRenderTarget(w,h);else if(rt.width!==w||rt.height!==h)rt.setSize(w,h);U.uRT.value=rt.texture;
+  rcam.fov=cam.fov;rcam.aspect=cam.aspect;rcam.near=cam.near;rcam.far=cam.far;rcam.updateProjectionMatrix();rcam.position.set(cam.position.x,-cam.position.y,cam.position.z);rcam.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);rcam.updateMatrixWorld();
+  U.uRM.value.multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse);
+  for(const m of noRef)m.visible=false;ren.setRenderTarget(rt);ren.render(scene,rcam);ren.setRenderTarget(null);for(const m of noRef)m.visible=true}
 
 /* ───────── 층 만들기 ───────── */
 const AW=512,TPC=12;let AT;
@@ -429,22 +476,23 @@ function build(idx){
   LV=LEVELS[idx];clearWorld();world=new THREE.Group();scene.add(world);zones.length=0;U.uZ.value.forEach(v=>v.set(0,0,1,0));
   genMap();props=[];
   lgrid=new Uint8Array(N*N);for(let i=0;i<N*N;i++)lgrid[i]=random()<LV.lit?(random()<LV.flick?2:1):0;
+  if(LV.rows)for(let x=0;x<N;x++)if(random()<LV.rows)for(let z=floor(rr(0,4));z<N;){const e=z+floor(rr(4,10));for(;z<e&&z<N;z++)lgrid[x*N+z]=random()<LV.flick?2:1;z+=floor(rr(1,4))} // 한 줄로 이어진 형광등
   const sx=pick([1,N-2]),sz=pick([1,N-2]);lgrid[sx*N+sz]=1;pools[sx*N+sz]=0;
   // 기둥과 상자
   for(let x=1;x<N;x++)for(let z=1;z<N;z++)if(!wv(x,z)&&!wv(x,z-1)&&!wh(x,z)&&!wh(x-1,z)&&random()<[.16,.7,.45][idx])props.push({x:x*C,z:z*C,w:.62,d:.62,h:H,pillar:1});
   if(idx<2)for(let x=0;x<N;x++)for(let z=0;z<N;z++)for(const a of[0,1])for(const b of[2,3])if(blocked(x,z,a)&&blocked(x,z,b)&&random()<(idx?.5:.14)&&!(x===sx&&z===sz)){
     const s=rr(.5,.9),k=C/2-T/2-s/2-.03;props.push({x:cc(x)+DIR[a][0]*k,z:cc(z)+DIR[b][1]*k,w:s,d:s,h:s*rr(.7,1.3)})}
-  buildBins();prepLight();AT={x:0,y:0,d:new Uint8Array(AW*AW*4)};
+  BNC=idx?.23:.13;buildBins();prepLight();AT={x:0,y:0,d:new Uint8Array(AW*AW*4)};
   // 정적 형상
-  const W=new Buf,W2=new Buf,Q=new Buf,F=new Buf,K=new Buf,B=new Buf,P=new Buf,E=new Buf,tw=1.7,h2=T/2;
+  const W=new Buf,WS=[W,...Array.from({length:PAPERS.length-1},()=>new Buf)],Q=new Buf,F=new Buf,K=new Buf,B=new Buf,P=new Buf,E=new Buf,tw=1.7,h2=T/2;
   const uw=idx?(x,y,z)=>[(x+z)/tw,y/H]:(x,y,z)=>[(x+z)/.88,y/H*3],uf=idx?(x,y,z)=>[x/1.7,z/1.7]:(x,y,z)=>[x/1.36,z/1.36],
     uc=idx?uf:(x,y,z)=>[x/(C/3)+.25,z/(C/3)]; // 천장 텍스 격자를 전등 크기에 맞춘다
-  const rg=Array.from({length:36},()=>random()<.3),alt=(x,z)=>!idx&&rg[floor(x/C/3)*6+floor(z/C/3)]; // 구역마다 다른 벽지
+  const rg=[];for(let i=0;i<25;i++){let k;do k=floor(random()*PAPERS.length);while(k===rg[i-1]||k===rg[i-5]);rg.push(k)}const alt=(x,z)=>idx?0:rg[min(4,floor(x/C/3))*5+min(4,floor(z/C/3))]; // 3칸 구역마다 다른 벽지, 이웃끼리는 겹치지 않게
   for(let x=0;x<N;x++)for(let z=0;z<N;z++){
     F.flat([x*C,0,z*C],C,[0,1,0],uf,N*C);K.flat([x*C,H,z*C],C,[0,-1,0],uc,N*C);
     if(pools[x*N+z])P.patch([x*C,.22,z*C],[C,0,0],[0,0,C],3,3,[0,1,0],uf,1);
-    const L=lgrid[x*N+z];if(L||random()<.3)for(const [M,w,d,y] of[[E,C/12,C/6,.012],[Q,C/12*3.8,C/6*1.9,.008]]){if(M===Q&&!L)continue;const b=M.p.length/3;M.patch([cc(x)-w,H-y,cc(z)-d],[2*w,0,0],[0,0,2*d],1,1,[0,-1,0],(x,y,z,i,j)=>[i,j]);for(let i=b;i<M.p.length/3;i++){M.l[i*2]=L===1?1.3:0;M.l[i*2+1]=L===2?1.3:0}}}
-  const side=(x0,z0,x1,z1,nx,nz,y=H,nu=6,B0=W,uv=uw)=>B0===W?(alt(x0+nx*.3+(x1-x0)/2,z0+nz*.3+(z1-z0)/2)?W2:W).lm([x0,0,z0],[x1-x0,0,z1-z0],nu,[nx,0,nz],uv):B0.patch([x0,0,z0],[x1-x0,0,z1-z0],[0,y,0],nu,B0===W?5:2,[nx,0,nz],uv);
+    const L=lgrid[x*N+z];if(L||random()<(idx?.3:.12))for(const [M,w,d,y] of[[E,C/12,C/6,.012],[Q,C/12*3.8,C/6*1.9,.008]]){if(M===Q&&!L)continue;const b=M.p.length/3;M.patch([cc(x)-w,H-y,cc(z)-d],[2*w,0,0],[0,0,2*d],1,1,[0,-1,0],(x,y,z,i,j)=>[i,j]);for(let i=b;i<M.p.length/3;i++){M.l[i*2]=L===1?1.3:0;M.l[i*2+1]=L===2?1.3:0}}}
+  const side=(x0,z0,x1,z1,nx,nz,y=H,nu=6,B0=W,uv=uw)=>B0===W?WS[alt(clamp(x0+nx*.3+(x1-x0)/2,0,N*C-.1),clamp(z0+nz*.3+(z1-z0)/2,0,N*C-.1))].lm([x0,0,z0],[x1-x0,0,z1-z0],nu,[nx,0,nz],uv):B0.patch([x0,0,z0],[x1-x0,0,z1-z0],[0,y,0],nu,B0===W?5:2,[nx,0,nz],uv);
   for(let i=0;i<=N;i++)for(let j=0;j<N;j++){const g=i*C,a=j*C+h2,b=(j+1)*C-h2;
     if(wv(i,j)){if(i<N)side(g+h2,a,g+h2,b,1,0);if(i>0)side(g-h2,a,g-h2,b,-1,0)}
     if(wh(j,i)){if(i<N)side(a,g+h2,b,g+h2,0,1);if(i>0)side(a,g-h2,b,g-h2,0,-1)}}
@@ -457,10 +505,10 @@ function build(idx){
     if(!p.pillar)B.patch([a,p.h,c],[p.w,0,0],[0,0,p.d],2,2,[0,1,0],uv)}
   const X=levelTex(idx);const fn=N*TPC,fd=new Uint8Array(fn*fn*4),fu=[0,1,0],cd=[0,-1,0];
   for(let j=0;j<fn;j++)for(let i=0;i<fn;i++){const x=(i+.5)*C/TPC,z=(j+.5)*C/TPC,k=(j*fn+i)*4;put(fd,k,x,0,z,fu);put(fd,k,x,H,z,cd,2)}
-  for(const u of[U.uLM,U.uFLM])if(u.value)u.value.dispose();U.uLM.value=dataTex(AT.d,AW,AW);U.uFLM.value=dataTex(fd,fn,fn);U.uGr.value=idx?.55:1;
-  add(W.geo(),mat(['LM'],{map:X.wall}));if(W2.p.length)add(W2.geo(),mat(['LM'],{map:X.wall2}));add(F.geo(),mat(['LMF'],{map:X.floor}));add(K.geo(),mat(['LMF','CEIL'],{map:X.ceil}));
+  for(const u of[U.uLM,U.uFLM])if(u.value)u.value.dispose();U.uLM.value=dataTex(AT.d,AW,AW);U.uFLM.value=dataTex(fd,fn,fn);U.uGr.value=idx?.55:1;U.uTR.value.setRGB(...(idx?[1,1,1]:[1,.82,.30]));U.uLamp.value.setRGB(...(idx?[1,.985,.93]:[1,.86,.33]));
+  WS.forEach((b,i)=>b.p.length&&add(b.geo(),mat(idx?['LM']:['LM','BASE'],{map:X.walls[i]})));noRef=[add(F.geo(),mat(['LMF','WET'],{map:X.floor}))];wetLv=LV.wet;add(K.geo(),mat(['LMF','CEIL'],{map:X.ceil}));
   {const m=mat(['HALO'],{trans:true});m.blending=THREE.AdditiveBlending;add(Q.geo(),m).renderOrder=3}if(B.p.length)add(B.geo(),mat([],{map:X.box}));add(E.geo(),mat(['EMI']));
-  if(P.p.length)add(P.geo(),mat(['WATER'],{trans:true})).renderOrder=2;
+  if(P.p.length){const m=add(P.geo(),mat(['WATER'],{trans:true}));m.renderOrder=2;noRef.push(m)}
   // 배치: 시작점에서 멀고 서로도 먼 칸에 퓨즈
   const fs=field(sx,sz),cand=[];for(let x=0;x<N;x++)for(let z=0;z<N;z++)if(slots(x,z).length&&fs[x*N+z]>3)cand.push([x,z]);
   const near=cand.map(([x,z])=>min(9,fs[x*N+z])),used=new Set;
@@ -479,6 +527,9 @@ function build(idx){
     b.patch([p.x-ux*w/2,1.05,p.z-uz*w/2],[ux*w,0,uz*w],[0,hh,0],3,2,[p.nx,0,p.nz],(x,y,z,i,j)=>[i,j]);const t=noteTex(s);t.userData.own=1;add(b.geo(),mat([],{map:t,trans:true})).renderOrder=1});
   if(!idx){const b=new Buf;for(let i=0;i<34;i++){const x=floor(random()*N),z=floor(random()*N),s=slots(x,z);if(!s.length)continue;const p=wallSpot(x,z,pick(s),.006),ux=p.nz,uz=-p.nx,o=rr(-1.1,1.1);
     b.patch([p.x+ux*(o-.04),.36,p.z+uz*(o-.04)],[ux*.08,0,uz*.08],[0,.125,0],1,1,[p.nx,0,p.nz],(x,y,z,i,j)=>[i,j])}if(b.p.length)add(b.geo(),mat([],{map:outTex}))}
+  if(!idx){const b=new Buf;let k=0;for(let t=0;t<300&&k<4;t++){const x=floor(random()*N),z=floor(random()*N),s=slots(x,z);if(!s.length||lgrid[x*N+z])continue;k++;const p=wallSpot(x,z,pick(s),.008),ux=p.nz,uz=-p.nx,q=b.p.length/3;
+    b.patch([p.x-ux*.75,.12,p.z-uz*.75],[ux*1.5,0,uz*1.5],[0,2.1,0],1,1,[p.nx,0,p.nz],(x,y,z,i,j)=>[i,j]);for(let i=q;i<b.p.length/3;i++){b.l[i*2]=1;b.l[i*2+1]=0}}
+    if(k){const m=mat(['GLOW'],{map:winTex,trans:true});m.blending=THREE.AdditiveBlending;add(b.geo(),m).renderOrder=1}}
   // 캔
   cans=[];for(let i=0;i<LV.cans;i++){const x=floor(random()*N),z=floor(random()*N);const o={x:cc(x)+rr(-.8,.8),z:cc(z)+rr(-.8,.8)};collide(o,.3);cans.push({...o,m:canMesh(o.x,.09,o.z)})}
   thrown=[];
@@ -572,7 +623,7 @@ function step(dt){
   if(S.calm)G.fl=.75;else if(random()<dt*7)G.fl=random()<.45?.12:1;
   G.lens-=dt;const zk=zoneK(P.x,P.z);
   if(G.lens<=0){G.lens=.12;G.loc=lightNow(P.x,P.z)}
-  G.pdark=G.phase==='off'||zk<.5;G.torch+=(clamp(1.1-G.loc*2.2,.0,1)-G.torch)*min(1,dt*6);
+  G.pdark=G.phase==='off'||zk<.5;G.torch+=(clamp(.85-G.loc*3,.0,1)-G.torch)*min(1,dt*6);
   // 이동
   let mx=I.mx,mz=I.mz,g=I.mag<.12?'still':I.mag<.5?'sneak':I.mag<1.18?'walk':'run';const k=I.keys;
   const kx=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),kz=(k.KeyS||k.ArrowDown?1:0)-(k.KeyW||k.ArrowUp?1:0);
@@ -675,7 +726,7 @@ function view(dt){
   for(const o of[...cans,...thrown])o.m.material.uniforms.uEL.value=.4*G.pow;
   if(AC&&hum){const t=AC.currentTime,on=m==='play'||m==='caught';hum.gain.setTargetAtTime(on?.10*G.pow*clamp((G.loc||0)*1.6,.12,1):0,t,.08);dro.gain.setTargetAtTime(on?(G.pdark?.20:.05)+.1*clamp(1-(G.near??99)/10):0,t,.5)}
   if(m==='play')hud(dt);
-  ren.render(scene,cam)}
+  reflect();ren.render(scene,cam)}
 
 /* ───────── 루프와 자동 화질 ───────── */
 let last=0,fc=0,ft=0,warm=0;
