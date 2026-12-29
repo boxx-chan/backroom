@@ -145,13 +145,13 @@ const wrap=a=>atan2(sin(a),cos(a));
 const SPEED={sneak:1.25,walk:2.7,run:4.8}, NOISE={sneak:1.4,walk:5,run:12}, DARK=1.7, WATER=1.5, CAN=15, PULL=7;
 const STAM=5, STAM_BACK=8, C=3.4, H=2.8, T=.24, PR=.32;
 const LEVELS=[
- {name:'0층 노란 방',n:13,fuses:3,open:.40,rooms:6,cans:3,lit:.06,rows:.5,flick:.07,fog:.026,fogc:[.36,.29,.035],col:[1.0,.86,.27],wet:1,
+ {name:'0층 노란 방',n:13,fuses:3,open:.40,rooms:6,cans:3,lit:.06,rows:.5,flick:.07,fog:.026,fogc:[.36,.29,.035],col:[1.0,.86,.27],
   lis:[{wander:1.25,hunt:2.5,chase:4.1}],man:0,on:[34,50],off:[8,11],
   notes:['뛰지 마','불이 꺼지면\n멈춰','웅웅거릴 때만\n움직여','여기 아까\n왔었나?','그건 앞을\n못 봐']},
- {name:'1층 창고',n:15,fuses:4,open:.55,rooms:8,cans:4,lit:.42,flick:.16,fog:.045,fogc:[.045,.055,.06],wet:.45,col:[.80,.93,1.0],
+ {name:'1층 창고',n:15,fuses:4,open:.55,rooms:8,cans:4,lit:.42,flick:.16,fog:.045,fogc:[.045,.055,.06],col:[.80,.93,1.0],
   lis:[{wander:1.35,hunt:2.65,chase:4.25}],man:1.75,on:[30,44],off:[9,12],
   notes:['마네킹에서\n눈 떼지 마','보고 있으면\n안 움직여','캔을 던져','벽에 붙어\n숨 참아']},
- {name:'2층 수영장',n:15,fuses:5,open:.48,rooms:8,cans:4,lit:.52,flick:.08,fog:.030,fogc:[.09,.20,.20],wet:.6,col:[.86,1.05,1.0],pool:1,
+ {name:'2층 수영장',n:15,fuses:5,open:.48,rooms:8,cans:4,lit:.52,flick:.08,fog:.030,fogc:[.09,.20,.20],wet:1,col:[.86,1.05,1.0],pool:1,
   lis:[{wander:1.4,hunt:2.75,chase:4.35},{wander:1.2,hunt:2.6,chase:4.1}],man:1.9,on:[28,40],off:[9,13],
   notes:['물은\n시끄럽다','거의 다 왔어','둘이야','돌아가지 마']}
 ];
@@ -320,7 +320,7 @@ const noteTex=s=>canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='r
 
 /* ───────── 셰이더: 구운 빛 + 정전 + 손전등 + 안개 + 필름 노이즈를 한 번에 ───────── */
 const U={uPow:{value:1},uFl:{value:1},uTime:{value:0},uTorch:{value:0},uFwd:{value:new THREE.Vector3()},uFog:{value:.05},uFogC:{value:new THREE.Color()},uCol:{value:new THREE.Color()},
-  uNz:{value:nzTex},uRT:{value:null},uRM:{value:new THREE.Matrix4()},uWet:{value:0},uTR:{value:new THREE.Color()},uLamp:{value:new THREE.Color()},uLM:{value:null},uFLM:{value:null},uGr:{value:1},
+  uNz:{value:nzTex},uRT:{value:null},uRM:{value:new THREE.Matrix4()},uWet:{value:0},uLamp:{value:new THREE.Color()},uLM:{value:null},uFLM:{value:null},uGr:{value:1},
   uZ:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,1,0))}};
 const VS=`
 attribute vec2 aL;uniform float uPow,uFl;uniform vec4 uZ[5];varying vec3 vW,vN;varying vec2 vU,vM;varying float vL;
@@ -341,7 +341,7 @@ vL=(aL.x+aL.y*uFl)*k;
 #endif
 gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FS=`
-precision highp float;uniform sampler2D map,uNz,uLM,uRT;uniform highp mat4 uRM;uniform float uWet;uniform vec3 uTR,uLamp;uniform float uFl,uGr;uniform highp float uPow;uniform highp float uTime;uniform float uTorch,uFog;uniform vec3 uFwd,uFogC,uCol,uTint,uGlow;
+precision highp float;uniform sampler2D map,uNz,uLM,uRT;uniform highp mat4 uRM;uniform float uWet;uniform vec3 uLamp;uniform float uFl,uGr;uniform highp float uPow;uniform highp float uTime;uniform float uTorch,uFog;uniform vec3 uFwd,uFogC,uCol,uTint,uGlow;
 varying highp vec3 vW;varying vec3 vN;varying highp vec2 vU,vM;varying float vL;
 float hash(highp vec2 p){highp vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){vec3 d=vW-cameraPosition;float D=length(d);d/=D;vec3 n=normalize(vN);float A=1.;
@@ -372,13 +372,10 @@ t*=mix(vec3(1.),vec3(.86,.79,.62),smoothstep(.66,.84,a.y*.6+b.y*.4)*uGr);
 #ifdef BASE
 if(vW.y<.13){t=vec3(.36,.33,.17)*(vW.y>.118?1.5:vW.y<.012?.5:1.);}else if(vW.y<.15)t*=.62;
 #endif
-#ifdef WET
-float wt=(.30+.70*smoothstep(.30,.62,a.x*.55+b.y*.45))*uWet;t*=1.-.5*wt;
-#endif
 vec3 L=uCol*l+vec3(.010,.011,.014);
 #ifdef WATER
 float r=sin(vW.x*5.+uTime*1.3)+sin(vW.z*6.3-uTime*1.1)+sin((vW.x+vW.z)*3.7+uTime*.8);
-n=normalize(vec3(r*.05,1.,cos(vW.x*4.+vW.z*5.+uTime)*.05));t=vec3(.05,.34,.36)+pow(max(r*.33,0.),5.)*.5;A=.62+.3*(1.-abs(d.y));
+n=normalize(vec3(r*.05,1.,cos(vW.x*4.+vW.z*5.+uTime)*.05));t=vec3(.05,.34,.36)+pow(max(r*.33,0.),5.)*(uWet>0.?.05:.5);A=.62+.3*(1.-abs(d.y));
 #endif
 float c=dot(d,uFwd);float s=(smoothstep(.76,1.,c)*2.6+smoothstep(.45,.9,c)*.22)*uTorch*(max(dot(-d,n),0.)*.85+.15)*1.45/(1.+D*D*.11);
 #ifdef SKIN
@@ -390,12 +387,11 @@ t*=.04+vU.y*vU.y*vU.y;
 s*=.55+.45*max(dot(-d,n),0.);float gl=pow(max(dot(-d,n),0.),14.)*(k2.x*.9);
 #endif
 vec3 o=t*(L+s*vec3(1.,.95,.82));
-#ifdef WET
+#ifdef WATER
 if(uWet>0.){highp vec4 rc=uRM*vec4(vW,1.);vec2 ru=rc.xy/rc.w*.5+.5;
-highp vec2 g1=mat2(.80,.60,-.60,.80)*g,g2=mat2(.29,-.957,.957,.29)*g;vec2 n1=(texture2D(uNz,g1*1.37).rg+texture2D(uNz,g2*2.23).gr-1.)*.85,n2=texture2D(uNz,g2*.41).rg-.5;float rk=.22+1./(1.+D*.4);
-ru+=vec2(n1.x*.016+n2.x*.009,n1.y*.11+n2.y*.035)*rk;vec3 rf=vec3(0.);
-for(int i=-2;i<3;i++){vec3 y=texture2D(uRT,ru+vec2(0.,float(i)*.030*rk)).rgb;y*=y;rf+=y*(1.+2.6*y.g*y.g);}
-float fr=.07+.80*pow(1.-max(-d.y,0.),2.6);o+=rf*uTR*.2*fr*wt*max(.85+n1.x*1.1+n2.x*.5,.15);}
+highp vec2 g1=mat2(.80,.60,-.60,.80)*vW.xz,g2=mat2(.29,-.957,.957,.29)*vW.xz;vec2 n1=texture2D(uNz,g1*.31+uTime*.006).rg+texture2D(uNz,g2*.47-uTime*.008).gr-1.;float rk=.25+1./(1.+D*.4);
+ru+=vec2(n1.x*.022,n1.y*.07)*rk;vec3 rf=vec3(0.);for(int i=-1;i<2;i++){vec3 y=texture2D(uRT,ru+vec2(0.,float(i)*.010*rk)).rgb;y*=y;rf+=y*(1.+2.2*y.g*y.g);}
+float fr=.14+.80*pow(1.-max(-d.y,0.),2.4);o=mix(o,rf*.29,min(fr,.9));A=min(A+fr*.4,1.);}
 #endif
 #ifdef GLOW
 o=vec3(1.25,.98,.22)*m.r*vL*.9;A=1.;
@@ -405,7 +401,7 @@ o+=gl*(s*.10+vL*.012);
 #endif
 #ifdef EMI
 float ed=smoothstep(0.,.05,vU.x)*smoothstep(1.,.95,vU.x)*smoothstep(0.,.025,vU.y)*smoothstep(1.,.975,vU.y);
-o=mix(vec3(.10,.09,.06)*(vL+.1),uLamp*vL*(2.0+.6*cos((vU.x-.5)*25.))+vec3(.075,.066,.02)*uPow+vec3(.02),ed);
+o=mix(vec3(.10,.09,.06)*(vL+.1),uLamp*vL*(2.0+.6*cos((vU.x-.5)*25.))+uLamp*.07*uPow+vec3(.02),ed);
 #endif
 #ifdef HALO
 float hr=length(max(abs(vU-.5)-vec2(.13,.24),0.)*vec2(1.,1.45));A=exp(-hr*9.)*(1.-smoothstep(.22,.36,hr))*min(vL,1.)*.30;o=uLamp*1.35;
@@ -435,11 +431,14 @@ let q=min(devicePixelRatio||1,1.5);
 function size(){if(!ren)return;const w=innerWidth,h=innerHeight;ren.setPixelRatio(q);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?84:70;cam.updateProjectionMatrix()}
 if(ren){ren.outputColorSpace=THREE.LinearSRGBColorSpace;addEventListener('resize',size);size()}
 
-// 젖은 바닥: 거울상 카메라로 장면을 작게 한 번 더 그려 바닥에 비춘다
+// 수영장 물: 거울상 카메라로 장면을 작게 한 번 더 그려 수면에 비춘다. 물이 보일 때만 그린다
 let noRef=[],wetLv=0,rt=null;const rcam=new THREE.PerspectiveCamera();rcam.rotation.order='YXZ';
-function reflect(){const on=wetLv>0&&q>.55*min(devicePixelRatio||1,1.5);U.uWet.value=on?wetLv:0;if(!on)return;
+const WY=.22; // 수면 높이
+function poolSeen(){for(let i=0;i<N*N;i++)if(pools[i]){const x=cc(floor(i/N)),z=cc(i%N),dx=x-P.x,dz=z-P.z,d=hypot(dx,dz);if(d<4||(d<30&&-dx*sin(P.yaw)-dz*cos(P.yaw)>d*.3&&losAny(x,z)))return true}return false}
+const losAny=(x,z)=>[[0,0],[-1.4,-1.4],[1.4,1.4],[-1.4,1.4],[1.4,-1.4]].some(([a,b])=>los(P.x,P.z,x+a,z+b));
+function reflect(){const on=wetLv>0&&q>.55*min(devicePixelRatio||1,1.5)&&poolSeen();U.uWet.value=on?wetLv:0;if(!on)return;
   const w=max(2,floor(cv.width*.4)),h=max(2,floor(cv.height*.4));if(!rt)rt=new THREE.WebGLRenderTarget(w,h);else if(rt.width!==w||rt.height!==h)rt.setSize(w,h);U.uRT.value=rt.texture;
-  rcam.fov=cam.fov;rcam.aspect=cam.aspect;rcam.near=cam.near;rcam.far=cam.far;rcam.updateProjectionMatrix();rcam.position.set(cam.position.x,-cam.position.y,cam.position.z);rcam.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);rcam.updateMatrixWorld();
+  rcam.fov=cam.fov;rcam.aspect=cam.aspect;rcam.near=cam.near;rcam.far=cam.far;rcam.updateProjectionMatrix();rcam.position.set(cam.position.x,2*WY-cam.position.y,cam.position.z);rcam.rotation.set(-cam.rotation.x,cam.rotation.y,-cam.rotation.z);rcam.updateMatrixWorld();
   U.uRM.value.multiplyMatrices(rcam.projectionMatrix,rcam.matrixWorldInverse);
   for(const m of noRef)m.visible=false;ren.setRenderTarget(rt);ren.render(scene,rcam);ren.setRenderTarget(null);for(const m of noRef)m.visible=true}
 
@@ -505,8 +504,8 @@ function build(idx){
     if(!p.pillar)B.patch([a,p.h,c],[p.w,0,0],[0,0,p.d],2,2,[0,1,0],uv)}
   const X=levelTex(idx);const fn=N*TPC,fd=new Uint8Array(fn*fn*4),fu=[0,1,0],cd=[0,-1,0];
   for(let j=0;j<fn;j++)for(let i=0;i<fn;i++){const x=(i+.5)*C/TPC,z=(j+.5)*C/TPC,k=(j*fn+i)*4;put(fd,k,x,0,z,fu);put(fd,k,x,H,z,cd,2)}
-  for(const u of[U.uLM,U.uFLM])if(u.value)u.value.dispose();U.uLM.value=dataTex(AT.d,AW,AW);U.uFLM.value=dataTex(fd,fn,fn);U.uGr.value=idx?.55:1;U.uTR.value.setRGB(...(idx?[1,1,1]:[1,.82,.30]));U.uLamp.value.setRGB(...(idx?[1,.985,.93]:[1,.86,.33]));
-  WS.forEach((b,i)=>b.p.length&&add(b.geo(),mat(idx?['LM']:['LM','BASE'],{map:X.walls[i]})));noRef=[add(F.geo(),mat(['LMF','WET'],{map:X.floor}))];wetLv=LV.wet;add(K.geo(),mat(['LMF','CEIL'],{map:X.ceil}));
+  for(const u of[U.uLM,U.uFLM])if(u.value)u.value.dispose();U.uLM.value=dataTex(AT.d,AW,AW);U.uFLM.value=dataTex(fd,fn,fn);U.uGr.value=idx?.55:1;U.uLamp.value.setRGB(...(idx?[1,.985,.93]:[1,.86,.33]));
+  WS.forEach((b,i)=>b.p.length&&add(b.geo(),mat(idx?['LM']:['LM','BASE'],{map:X.walls[i]})));noRef=[add(F.geo(),mat(['LMF'],{map:X.floor}))];wetLv=LV.wet;add(K.geo(),mat(['LMF','CEIL'],{map:X.ceil}));
   {const m=mat(['HALO'],{trans:true});m.blending=THREE.AdditiveBlending;add(Q.geo(),m).renderOrder=3}if(B.p.length)add(B.geo(),mat([],{map:X.box}));add(E.geo(),mat(['EMI']));
   if(P.p.length){const m=add(P.geo(),mat(['WATER'],{trans:true}));m.renderOrder=2;noRef.push(m)}
   // 배치: 시작점에서 멀고 서로도 먼 칸에 퓨즈
