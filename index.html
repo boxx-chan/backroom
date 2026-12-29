@@ -109,7 +109,7 @@ label input[type=checkbox]{width:22px;height:22px;accent-color:#ffd23c;margin-le
     <li>퓨즈를 뽑으면 그 구역의 불은 영영 꺼진다.</li>
   </ul>
   <button class="go" id="go">불러오는 중</button>
-  <div class="row"><button class="gh" id="cont" hidden></button><button class="gh" id="full">전체 화면</button></div>
+  <div class="row"><button class="gh" id="c1">창고부터</button><button class="gh" id="c2">수영장부터</button><button class="gh" id="full">전체 화면</button></div>
   <p class="sm" id="how"></p>
   <p class="sm">조명이 깜빡이고 갑자기 큰 소리가 난다. 깜빡임은 일시정지 메뉴에서 줄일 수 있다.</p>
   </div>
@@ -597,7 +597,7 @@ function begin(idx,fresh){
   G.mode='load';$('fade').style.opacity=1;
   setTimeout(()=>{spawn(idx);G.mode='play';show();$('fade').style.opacity=0;last=performance.now();
     say(idx===0?`신호를 따라가 퓨즈 ${LV.fuses}개를 뽑아라`:idx===1?`퓨즈 ${LV.fuses}개. 마네킹은 보고 있으면 멈춘다`:`퓨즈 ${LV.fuses}개. 물을 밟으면 더 크게 들린다`,5)},450)}
-function toTitle(){G.mode='title';spawn(0);show('title');$('cont').hidden=!S.reach;$('cont').textContent=S.reach?`${LEVELS[S.reach].name}부터`:'';$('fade').style.opacity=0}
+function toTitle(){G.mode='title';spawn(0);show('title');$('fade').style.opacity=0}
 function pause(){if(G.mode!=='play')return;G.mode='pause';show('pause');if(document.pointerLockElement)document.exitPointerLock();if(AC)AC.suspend()}
 function resume(){G.mode='play';show();last=performance.now();if(AC)AC.resume()}
 
@@ -756,7 +756,7 @@ addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){if(G.mode=
 addEventListener('keyup',e=>{I.keys[e.code]=false});addEventListener('blur',()=>{I.keys={};joyEnd();lp=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});addEventListener('contextmenu',e=>e.preventDefault());
 $('bt').addEventListener('pointerdown',turn);$('bc').addEventListener('pointerdown',throwCan);$('bp').onclick=pause;$('res').onclick=resume;
-$('go').onclick=()=>{audio();G.partial=false;begin(0,true)};$('cont').onclick=()=>{audio();G.partial=true;begin(S.reach,true)};
+$('go').onclick=()=>{audio();G.partial=false;begin(0,true)};for(const i of[1,2])$('c'+i).onclick=()=>{audio();G.partial=true;begin(i,true)}; // 초안 동안은 층을 바로 골라 볼 수 있게 열어 둔다
 $('again').onclick=()=>{if(AC)AC.resume();begin(G.lv)};$('home').onclick=$('quit').onclick=$('quit2').onclick=()=>{if(AC)AC.resume();toTitle()};
 $('full').onclick=()=>{const d=document;try{const r=d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen({navigationUI:'hide'});r&&r.catch&&r.catch(()=>{$('full').textContent='전체 화면이 막혀 있음'})}catch(e){$('full').textContent='전체 화면이 막혀 있음'}};
 $('sens').value=S.sens;$('vol').value=S.vol;$('calm').checked=S.calm;$('sf').checked=S.fps;$('fps').hidden=!S.fps;
